@@ -11,6 +11,9 @@ import { useApi } from '../utils/useApi';
 const PAGE_SIZE = 10;
 const COLUMNS = ['Name', 'Sex', 'Entry', 'Exit', 'Dwell Time'];
 
+// Kept outside the component so returning to this page reuses the same snapshot and its cached rows.
+const snapshots = new Map<string, number>();
+
 const initials = (name: string) => name.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const capitalise = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : '--');
 
@@ -28,12 +31,16 @@ export default function Entries() {
 function Table({ siteId, timeZone, date }: { siteId: string; timeZone: string; date: string }) {
   const [page, setPage] = useState(1);
   // New visitors arrive constantly. A fixed end time keeps rows from shifting between pages.
-  const [asOf, setAsOf] = useState(() => Date.now());
+  const snapshot = `${siteId}:${date}`;
+  const [asOf, setAsOf] = useState(() => snapshots.get(snapshot) ?? Date.now());
+  useEffect(() => {
+    snapshots.set(snapshot, asOf);
+  }, [snapshot, asOf]);
   const w = dayWindow(date, timeZone, asOf);
   const { data, error, loading, reload } = useApi(
     (signal) =>
       api.entryExit({ siteId, fromUtc: w.fromUtc, toUtc: w.toUtc, pageNumber: page, pageSize: PAGE_SIZE }, signal),
-    [siteId, date, page, asOf],
+    ['entries', siteId, date, page, asOf],
   );
 
   const [totalPages, setTotalPages] = useState(0);

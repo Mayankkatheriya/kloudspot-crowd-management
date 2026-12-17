@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, tokenStore, UNAUTHORIZED_EVENT } from '../api/client';
+import { clearCache } from '../utils/cache';
 
 interface Auth {
   token: string | null;
@@ -20,6 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     tokenStore.clear();
+    clearCache();
     setToken(null);
   }, []);
 

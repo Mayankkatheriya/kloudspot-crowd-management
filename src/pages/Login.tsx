@@ -14,7 +14,7 @@ export default function Login() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) {
-      setError('Enter your login ID and password.');
+      setError('Enter your email and password.');
       return;
     }
     setBusy(true);
@@ -35,7 +35,7 @@ export default function Login() {
         <img className="login-brand" src="/login-header.svg" alt="kloudspot" width="360" height="110" />
         <div className="login-body">
           <label className="field">
-            <span>Log In *</span>
+            <span>Email *</span>
             <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)}
               aria-invalid={!!error} autoFocus />
           </label>

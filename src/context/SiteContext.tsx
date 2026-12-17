@@ -18,7 +18,7 @@ const SiteContext = createContext<SiteState | null>(null);
 const SITE_KEY = 'crowd.site';
 
 export function SiteProvider({ children }: { children: ReactNode }) {
-  const { data: sites, error, reload } = useApi((signal) => api.sites(signal), []);
+  const { data: sites, error, reload } = useApi((signal) => api.sites(signal), ['sites']);
   const [siteId, setSiteId] = useState(() => localStorage.getItem(SITE_KEY));
   const [pickedDate, setPickedDate] = useState<string | null>(null);
 

@@ -645,3 +645,4 @@ td {
 .btn.primary { background: #007f7b; border-color: #007f7b; }
 /* Same height for skeleton and text, with or without the trend icon, so cards do not shift. */
 .stat-note { min-height: 40px; }
+.slow-hint { padding: 8px 16px; text-align: center; font-size: .8rem; color: var(--muted); }

@@ -34,21 +34,17 @@ export default function Overview() {
   };
   const view = dayWindow(date, timezone, Date.now());
   const refresh = view.isToday ? REFRESH_MS : undefined;
-  const deps = [siteId, date];
+  // Yesterday changes little, so refresh it rarely and never hold today's figures back for it.
+  const slowRefresh = view.isToday ? 5 * REFRESH_MS : undefined;
+  const key = (name: string) => [name, siteId, date];
 
-  const footfall = useApi((s) => {
-    const r = range();
-    return Promise.all([api.footfall(r.current, s), api.footfall(r.previous, s)]);
-  }, deps, refresh);
-  const dwell = useApi((s) => {
-    const r = range();
-    return Promise.all([api.dwell(r.current, s), api.dwell(r.previous, s)]);
-  }, deps, refresh);
-  const occupancy = useApi((s) => {
-    const r = range();
-    return Promise.all([api.occupancy(r.current, s), api.occupancy(r.previous, s)]);
-  }, deps, refresh);
-  const demographics = useApi((s) => api.demographics(range().current, s), deps, refresh);
+  const footfall = useApi((s) => api.footfall(range().current, s), key('footfall'), refresh);
+  const prevFootfall = useApi((s) => api.footfall(range().previous, s), key('footfall-prev'), slowRefresh);
+  const dwell = useApi((s) => api.dwell(range().current, s), key('dwell'), refresh);
+  const prevDwell = useApi((s) => api.dwell(range().previous, s), key('dwell-prev'), slowRefresh);
+  const occupancy = useApi((s) => api.occupancy(range().current, s), key('occupancy'), refresh);
+  const prevOccupancy = useApi((s) => api.occupancy(range().previous, s), key('occupancy-prev'), slowRefresh);
+  const demographics = useApi((s) => api.demographics(range().current, s), key('demographics'), refresh);
 
   const live = view.isToday ? reading : undefined;
   const liveAt = view.isToday ? Math.min(live?.ts ?? Date.now(), view.dayEnd) : undefined;
@@ -59,7 +55,7 @@ export default function Overview() {
       .filter((b) => b.utc + 3_600_000 > view.dayStart && b.utc < view.dayEnd)
       .map((b) => ({ ...b, time: Math.max(b.utc, view.dayStart) }));
 
-  const occupancyPoints = inDay(occupancy.data?.[0].buckets ?? []).map((b) => ({ time: b.time, occupancy: b.avg }));
+  const occupancyPoints = inDay(occupancy.data?.buckets ?? []).map((b) => ({ time: b.time, occupancy: b.avg }));
   const genderPoints = inDay(demographics.data?.buckets ?? []).map((b) => ({ time: b.time, male: b.male, female: b.female }));
   if (live && liveAt) {
     occupancyPoints.push({ time: liveAt, occupancy: live.siteOccupancy });
@@ -67,9 +63,9 @@ export default function Overview() {
   }
 
   // Live card: socket reading when it is today, else the day's last hourly average.
-  const lastBucket = occupancy.data?.[0].buckets.at(-1)?.avg;
+  const lastBucket = occupancy.data?.buckets.at(-1)?.avg;
   const currentOccupancy = live?.siteOccupancy ?? lastBucket;
-  const previousBuckets = occupancy.data?.[1].buckets;
+  const previousBuckets = prevOccupancy.data?.buckets;
   const previousOccupancy = previousBuckets
     ?.filter((b) => b.utc <= view.prevToUtc && b.utc < view.prevFromUtc + DAY_MS)
     .at(-1)?.avg;
@@ -87,15 +83,17 @@ export default function Overview() {
         <div className="card stat-pair">
           <StatCard label={view.isToday ? 'Live Occupancy' : 'Closing Occupancy'} comparedTo={comparedTo}
             value={currentOccupancy === undefined ? (occupancy.data ? '--' : null) : formatNumber(currentOccupancy)}
-            current={currentOccupancy} previous={previousOccupancy} error={live ? undefined : occupancy.error} pending={occupancy.loading} />
+            current={currentOccupancy} previous={previousOccupancy} error={live ? undefined : occupancy.error} pending={prevOccupancy.loading} />
           <StatCard label={view.isToday ? "Today's Footfall" : 'Footfall'} comparedTo={comparedTo}
-            value={footfall.data ? formatNumber(footfall.data[0].footfall) : null}
-            current={footfall.data?.[0].footfall} previous={footfall.data?.[1].footfall} error={footfall.error} />
+            value={footfall.data ? formatNumber(footfall.data.footfall) : null}
+            current={footfall.data?.footfall} previous={prevFootfall.data?.footfall} error={footfall.error}
+            pending={prevFootfall.loading} />
         </div>
         <div className="card">
           <StatCard label="Avg Dwell Time" comparedTo={comparedTo}
-            value={dwell.data ? (dwell.data[0].dwellRecords ? formatDwellLong(dwell.data[0].avgDwellMinutes) : '--') : null}
-            current={dwell.data?.[0].avgDwellMinutes} previous={dwell.data?.[1].avgDwellMinutes} error={dwell.error} />
+            value={dwell.data ? (dwell.data.dwellRecords ? formatDwellLong(dwell.data.avgDwellMinutes) : '--') : null}
+            current={dwell.data?.avgDwellMinutes} previous={prevDwell.data?.avgDwellMinutes} error={dwell.error}
+            pending={prevDwell.loading} />
         </div>
       </div>
 

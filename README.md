@@ -2,7 +2,7 @@
 
 Responsive single-page dashboard for monitoring live occupancy, footfall, dwell time, demographics and entry/exit records across sites.
 
-**Live demo:** _add URL after deployment_
+**Live demo:** https://kloudspot-crowd-management-nu.vercel.app
 
 ## Stack
 
@@ -45,7 +45,8 @@ src/
 
 - **Timezones:** "Today" and all displayed times follow the selected site's timezone, not the browser's.
 - **Fair comparison:** today's metrics are compared with the same elapsed time yesterday.
-- **Real time:** live occupancy and alerts come from the `live_occupancy` and `alert` socket events. Footfall, dwell time and chart history refresh over REST once a minute.
+- **Real time:** live occupancy and alerts come from the `live_occupancy` and `alert` socket events. Footfall, dwell time and chart history refresh over REST once a minute, skipping a cycle while a request is still pending.
+- **Slow responses:** the last result for each view is cached for the session and shown while it reloads.
 - **Stable pagination:** the entries table is a snapshot, so new arrivals do not shift rows between pages. Use Refresh to update it.
 - **Session:** the JWT is kept in `sessionStorage` and is never logged. A `401` response signs the user out.
 - **Performance:** dashboard pages are code-split so the login screen loads without the chart library.
