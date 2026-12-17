@@ -63,7 +63,8 @@ export default function Overview() {
   }
 
   // Live card: socket reading when it is today, else the day's last hourly average.
-  const lastBucket = occupancy.data?.buckets.at(-1)?.avg;
+  // The API can append an empty bucket for the next midnight, so only read buckets inside the day.
+  const lastBucket = inDay(occupancy.data?.buckets ?? []).at(-1)?.avg;
   const currentOccupancy = live?.siteOccupancy ?? lastBucket;
   const previousBuckets = prevOccupancy.data?.buckets;
   const previousOccupancy = previousBuckets
