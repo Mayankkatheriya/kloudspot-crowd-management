@@ -48,7 +48,7 @@ src/
 - **Real time:** live occupancy and alerts come from the `live_occupancy` and `alert` socket events. Footfall, dwell time and chart history refresh over REST once a minute, skipping a cycle while a request is still pending.
 - **Slow responses:** the last result for each view is cached for the session and shown while it reloads.
 - **Stable pagination:** the entries table is a snapshot, so new arrivals do not shift rows between pages. Use Refresh to update it.
-- **Session:** the JWT is kept in `sessionStorage` and is never logged. A `401` response signs the user out.
+- **Session:** the JWT is kept in `sessionStorage` and is never logged. An expired or rejected token (`401`, or the API's `403 Invalid or expired token`) signs the user out.
 - **Performance:** dashboard pages are code-split so the login screen loads without the chart library.
 
 ## Deployment

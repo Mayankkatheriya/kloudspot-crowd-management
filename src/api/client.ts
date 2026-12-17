@@ -17,6 +17,10 @@ export class ApiError extends Error {
   }
 }
 
+/** The server answers an expired token with 403 "Invalid or expired token", not only 401. */
+export const isSessionExpired = (status: number, message?: string) =>
+  status === 401 || (status === 403 && /token/i.test(message ?? ''));
+
 async function request<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const token = tokenStore.get();
   const res = await fetch(`${API_URL}/api/${path}`, {
@@ -29,9 +33,9 @@ async function request<T>(path: string, body?: unknown, signal?: AbortSignal): P
     signal,
   });
   if (!res.ok) {
-    // An expired or rejected token on any protected call ends the session.
-    if (token && res.status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     const data = await res.json().catch(() => null);
+    // An expired or rejected token on any protected call ends the session.
+    if (token && isSessionExpired(res.status, data?.message)) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     throw new ApiError(data?.message ?? data?.errorMessage ?? `Request failed (${res.status})`, res.status);
   }
   return res.json() as Promise<T>;
